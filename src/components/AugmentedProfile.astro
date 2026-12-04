@@ -25,14 +25,8 @@ import headshot from '../assets/gabriel-pendleton-profile.png';
 <script>
   const profileVideo = document.querySelector<HTMLVideoElement>('.profile-motion');
   if (profileVideo) {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const syncMotion = () => {
-      if (reducedMotion.matches) profileVideo.pause();
-      else void profileVideo.play().catch(() => {});
-    };
     profileVideo.addEventListener('loadeddata', () => profileVideo.classList.add('is-ready'), { once: true });
     if (profileVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) profileVideo.classList.add('is-ready');
-    reducedMotion.addEventListener('change', syncMotion);
-    syncMotion();
+    void profileVideo.play().catch(() => {});
   }
 </script>
