@@ -1,5 +1,6 @@
 ---
-import launcherPortrait from '../assets/gabriel-pendleton-cyborg-v2.png';
+import { Image } from 'astro:assets';
+import launcherPortrait from '../assets/gabriel-pendleton-profile.png';
 ---
 
 <div class="ask-gabriel" data-ask-gabriel>
@@ -7,7 +8,7 @@ import launcherPortrait from '../assets/gabriel-pendleton-cyborg-v2.png';
     <span class="ask-launcher-signal" aria-hidden="true"></span>
     <span class="ask-launcher-copy"><small>AI INTERFACE</small><strong>ASK GABRIEL</strong><em><i aria-hidden="true"></i> ONLINE</em></span>
     <span class="ask-launcher-action" aria-hidden="true">OPEN <i>↗</i></span>
-    <img class="ask-launcher-portrait" src={launcherPortrait.src} alt="" width="40" height="40" aria-hidden="true" />
+    <Image class="ask-launcher-portrait" src={launcherPortrait} alt="" width={40} height={40} format="webp" aria-hidden="true" />
   </button>
 
   <section class="ask-panel hud-panel" id="ask-gabriel-panel" role="dialog" aria-modal="false" aria-labelledby="ask-gabriel-title" hidden>
@@ -461,7 +462,7 @@ import launcherPortrait from '../assets/gabriel-pendleton-cyborg-v2.png';
   @media(max-width:680px){.ask-gabriel{left:12px;right:auto;bottom:max(12px,env(safe-area-inset-bottom))}.ask-panel{position:fixed;left:50%;right:auto;bottom:max(12px,env(safe-area-inset-bottom));box-sizing:border-box;width:calc(100vw - 24px);max-width:none;height:min(78dvh,640px);max-height:calc(100dvh - 88px);overflow:hidden;transform:translateX(-50%)}.ask-panel-header{padding:14px 16px}.ask-panel-header h2{font-size:24px}.ask-transcript{padding:14px 16px}.ask-status{padding-inline:16px}.ask-form{min-width:0;padding:12px 16px 16px}.ask-input-row{grid-template-columns:minmax(0,1fr)}.ask-form textarea{box-sizing:border-box;min-width:0}.ask-form button[type="submit"]{justify-content:center;min-height:42px}.ask-gabriel-open{overflow:hidden}.ask-gabriel-open .soundtrack-player{display:none}.ask-launcher{min-height:56px}.ask-launcher:hover,.ask-launcher:focus-visible{min-width:176px}.ask-launcher-action{display:none}}
   @media(max-width:390px){.ask-panel{width:calc(100vw - 16px);height:min(76dvh,600px)}.ask-panel-header,.ask-transcript{padding-inline:12px}.ask-form{padding-inline:12px}.ask-voice-toggle,.ask-voice{margin-inline:12px}}
   @media(prefers-reduced-motion:reduce){.is-loading .ask-status:before,.ask-message-answer.is-typing p:after,.ask-typing-indicator p i{animation:none}.ask-launcher,.ask-launcher-action{transition:none}}
-  .ask-launcher-portrait{flex:0 0 40px;width:40px;height:40px;border:1px solid color-mix(in srgb,var(--cyan) 70%,transparent);border-radius:50%;background:#fff;object-fit:cover;object-position:center;box-shadow:0 0 14px color-mix(in srgb,var(--cyan) 20%,transparent)}
+  .ask-launcher-portrait{flex:0 0 40px;width:40px;height:40px;border:1px solid color-mix(in srgb,var(--cyan) 70%,transparent);border-radius:50%;background:var(--deep);object-fit:cover;object-position:center;box-shadow:0 0 14px color-mix(in srgb,var(--cyan) 20%,transparent)}
   .ask-message-answer p{white-space:pre-line}
   .ask-transcript{overflow-x:hidden}
   .ask-intro,.ask-message,.ask-answer-body{box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere}

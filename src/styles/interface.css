@@ -158,3 +158,5 @@ body{background:linear-gradient(180deg,rgba(5,10,17,.3),transparent 40%),var(--b
 .portrait-orbit{transform-origin:50% 50%;will-change:transform;animation-name:orbit-spin-desktop;animation-duration:24s;animation-timing-function:linear;animation-iteration-count:infinite}
 @keyframes orbit-spin-desktop{from{transform:translateZ(0) rotate(0deg)}to{transform:translateZ(0) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.portrait-orbit{animation:orbit-spin-desktop 36s linear infinite}.scan-line{display:block;animation:portrait-scan 8s ease-in-out infinite;opacity:.32}}
+
+.augmented-photo{background:var(--deep)}
