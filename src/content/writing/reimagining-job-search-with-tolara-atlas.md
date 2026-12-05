@@ -17,6 +17,7 @@ tags: ["AI Product", "Job Search", "Voice AI", "Maps", "Building in Public"]
 draft: false
 publishDate: 2026-09-29
 order: 0
+relatedProject: tolara-atlas
 author: "Gabriel Pendleton"
 ---
 

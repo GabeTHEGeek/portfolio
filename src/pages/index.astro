@@ -37,7 +37,7 @@ const schema = { '@context': 'https://schema.org', '@type': 'Person', name: 'Gab
 
   <section id="systems" class="interface-section systems-section">
     <div class="wrap">
-      <div class="interface-heading"><div><p class="hud-label">SYSTEMS BUILT // 04 RECORDS</p><h2>Operational intelligence,<br /><span>made tangible.</span></h2></div><blockquote class="innovation-quote"><p>“I've loved the stars too fondly to be fearful of the night.”</p><cite>— Galileo</cite></blockquote></div>
+      <div class="interface-heading"><div><p class="hud-label">SYSTEMS BUILT // {String(systems.length).padStart(2, '0')} RECORDS</p><h2>Operational intelligence,<br /><span>made tangible.</span></h2></div><blockquote class="innovation-quote"><p>“I've loved the stars too fondly to be fearful of the night.”</p><cite>— Galileo</cite></blockquote></div>
       <div class="fleet-intro"><div><span>FEATURED SYSTEM // FC-AIOS</span><h3>Fleet Command</h3><p>A multi-agent operating system for coordinating specialized agents around shared state, permissions, evidence, escalation, and progressive autonomy.</p></div><div class="system-status"><i></i><span>DEPLOYMENT</span><strong>BUILDING</strong></div></div>
       <AgentArchitecture />
       <div class="system-registry">{systems.map((project, index) => <SystemEntry {project} {index} open={index === 0} />)}</div>

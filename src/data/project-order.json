@@ -4,6 +4,12 @@
       "entry": "fleet-command"
     },
     {
+      "entry": "tolara-atlas"
+    },
+    {
+      "entry": "tolara-voice-demo"
+    },
+    {
       "entry": "speakit"
     },
     {
