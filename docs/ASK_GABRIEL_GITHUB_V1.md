@@ -13,6 +13,7 @@ GitHub repository IDs, so they remain approved if their names or URLs change:
 - `GabeTHEGeek/speakit`
 - `GabeTHEGeek/tolara-voice-demo`
 - `GabeTHEGeek/tolara-atlas`
+- `GabeTHEGeek/the-virtual-cafe`
 
 Future public repositories are discovered automatically when they have the
 GitHub topic `ask-gabriel`. The portfolio repository is always excluded because
