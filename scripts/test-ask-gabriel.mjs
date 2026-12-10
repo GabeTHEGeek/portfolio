@@ -134,8 +134,8 @@ assert.deepEqual((await autonomy.json()).sources, [
 
 mode = 'no-results';
 const irrelevant = await handler(request('{"question":"What is Gabriel’s favorite restaurant?"}'));
-assert.equal(irrelevant.status, 404);
-assert.match((await irrelevant.json()).answer, /don't have enough information/i);
+assert.equal(irrelevant.status, 200);
+assert.match((await irrelevant.json()).answer, /not something I've written about yet/i);
 
 mode = 'supabase-failure';
 assert.equal((await handler(request('{"question":"What is Fleet Command?"}'))).status, 500);
@@ -143,3 +143,15 @@ mode = 'deepseek-failure';
 assert.equal((await handler(request('{"question":"What is Fleet Command?"}'))).status, 502);
 
 console.log('PASS: validation, Gemini embedding, semantic retrieval, DeepSeek grounding, response shape, no-results, Supabase failure, and DeepSeek failure.');
+
+// Meta, personal and spoken questions get real answers instead of a dead end (2026-12-10).
+for (const [spoken, expected] of [
+  ['How old are you', /personal details like that private/i],
+  ['Um what type of questions can um you help me with', /You can ask me about my experience/i],
+  ['How does how do you work', /AI digital counterpart/i]
+]) {
+  const response = await handler(new Request('https://example.test/.netlify/functions/ask-gabriel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: spoken }) }));
+  assert.equal(response.status, 200, spoken);
+  assert.match((await response.json()).answer, expected, spoken);
+}
+console.log('Ask Gabriel tests passed.');
