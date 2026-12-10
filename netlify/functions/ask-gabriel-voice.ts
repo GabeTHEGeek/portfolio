@@ -46,6 +46,12 @@ export default async (request: Request) => {
 };
 
 const ELEVENLABS_DEFAULT_VOICE_ID = '3b6fL4BlYd5ltcXSS3ew';
+// 1.0 is ElevenLabs' normal pace and sounded rushed for Gabriel's voice. ElevenLabs accepts 0.7 to 1.2.
+const ELEVENLABS_DEFAULT_SPEED = 0.88;
+const elevenLabsSpeed = () => {
+  const configured = Number(process.env.ELEVENLABS_SPEED);
+  return Number.isFinite(configured) && configured > 0 ? Math.min(1.2, Math.max(0.7, configured)) : ELEVENLABS_DEFAULT_SPEED;
+};
 
 /** ElevenLabs streaming TTS. pcm_24000 is 16-bit mono at 24 kHz, the same PCM the browser player expects. */
 const elevenLabsSpeech = (apiKey: string, text: string, format: 'pcm' | 'mp3') => {
@@ -57,7 +63,8 @@ const elevenLabsSpeech = (apiKey: string, text: string, format: 'pcm' | 'mp3') =
     headers: { 'xi-api-key': apiKey, 'content-type': 'application/json', accept: format === 'pcm' ? 'audio/pcm' : 'audio/mpeg' },
     body: JSON.stringify({
       text,
-      model_id: process.env.ELEVENLABS_MODEL_ID?.trim() || 'eleven_flash_v2_5'
+      model_id: process.env.ELEVENLABS_MODEL_ID?.trim() || 'eleven_flash_v2_5',
+      voice_settings: { speed: elevenLabsSpeed() }
     })
   });
 };
