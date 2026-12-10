@@ -47,7 +47,7 @@ export default async (request: Request) => {
 
 const ELEVENLABS_DEFAULT_VOICE_ID = '3b6fL4BlYd5ltcXSS3ew';
 // 1.0 is ElevenLabs' normal pace and sounded rushed for Gabriel's voice. ElevenLabs accepts 0.7 to 1.2.
-const ELEVENLABS_DEFAULT_SPEED = 0.93;
+const ELEVENLABS_DEFAULT_SPEED = 0.95;
 const elevenLabsSpeed = () => {
   const configured = Number(process.env.ELEVENLABS_SPEED);
   return Number.isFinite(configured) && configured > 0 ? Math.min(1.2, Math.max(0.7, configured)) : ELEVENLABS_DEFAULT_SPEED;
@@ -64,8 +64,8 @@ const elevenLabsSpeech = (apiKey: string, text: string, format: 'pcm' | 'mp3') =
     body: JSON.stringify({
       text,
       model_id: process.env.ELEVENLABS_MODEL_ID?.trim() || 'eleven_multilingual_v2',
-      // Gabriel picked this setup (sample C, 2026-12-10): most natural model, tuned close to his voice.
-      voice_settings: { stability: 0.5, similarity_boost: 0.9, style: 0, use_speaker_boost: true, speed: elevenLabsSpeed() }
+      // Gabriel's pick (sample F, 2026-12-10): lower stability and more style so it doesn't sound monotone.
+      voice_settings: { stability: 0.28, similarity_boost: 0.85, style: 0.55, use_speaker_boost: true, speed: elevenLabsSpeed() }
     })
   });
 };
