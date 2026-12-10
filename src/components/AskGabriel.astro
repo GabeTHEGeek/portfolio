@@ -274,7 +274,7 @@ import launcherPortrait from '../assets/gabriel-pendleton-profile.png';
     try {
       for await (const _ of voiceProvider.synthesize(text)) {}
     } catch {
-      if (voiceFallback) voiceFallback.textContent = 'OpenAI voice is temporarily unavailable. The written answer is still available.';
+      if (voiceFallback) voiceFallback.textContent = 'Voice is temporarily unavailable. The written answer is still available.';
     }
     finally { voiceSpeaking = false; }
     if (voiceActive && voiceHandsFree) setVoiceState('Listening');

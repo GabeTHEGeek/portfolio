@@ -11,8 +11,9 @@ const json = (body: unknown, status: number) => new Response(JSON.stringify(body
 export default async (request: Request) => {
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
   if (!request.headers.get('content-type')?.includes('application/json')) return json({ error: 'JSON required.' }, 415);
-  const apiKey = process.env.OPENAI_API_KEY ?? process.env.OPEN_AI_KEY;
-  if (!apiKey) return json({ error: 'Voice provider is not configured.' }, 503);
+  const elevenLabsKey = process.env.ELEVENLABS_API_KEY?.trim();
+  const openAiKey = process.env.OPENAI_API_KEY ?? process.env.OPEN_AI_KEY;
+  if (!elevenLabsKey && !openAiKey) return json({ error: 'Voice provider is not configured.' }, 503);
 
   let body: unknown;
   try { body = await request.json(); } catch { return json({ error: 'Invalid request.' }, 400); }
@@ -27,20 +28,53 @@ export default async (request: Request) => {
   if (recent.length >= MAX_REQUESTS) return json({ error: 'Voice rate limit reached.' }, 429);
   recent.push(now); requestLog.set(client, recent);
 
+  const input = text.trim();
+  let response: Response | null = null;
+  // Gabriel's own voice through ElevenLabs first; OpenAI stays as the fallback so voice never goes silent.
+  if (elevenLabsKey) {
+    try {
+      response = await elevenLabsSpeech(elevenLabsKey, input, format);
+    } catch {
+      response = null;
+    }
+    if (response && !response.ok) response = null;
+  }
+  if (!response && openAiKey) response = await openAiSpeech(openAiKey, input, format);
+  if (!response) return json({ error: 'Voice generation failed.' }, 502);
+  if (!response.ok || !response.body) return json({ error: 'Voice generation failed.' }, response.status === 429 ? 429 : 502);
+  return new Response(response.body, { status: 200, headers: { 'content-type': format === 'pcm' ? 'application/octet-stream' : 'audio/mpeg', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+};
+
+const ELEVENLABS_DEFAULT_VOICE_ID = '3b6fL4BlYd5ltcXSS3ew';
+
+/** ElevenLabs streaming TTS. pcm_24000 is 16-bit mono at 24 kHz, the same PCM the browser player expects. */
+const elevenLabsSpeech = (apiKey: string, text: string, format: 'pcm' | 'mp3') => {
+  const voiceId = process.env.ELEVENLABS_VOICE_ID?.trim() || ELEVENLABS_DEFAULT_VOICE_ID;
+  const outputFormat = format === 'pcm' ? 'pcm_24000' : 'mp3_44100_128';
+  return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/stream?output_format=${outputFormat}`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(20_000),
+    headers: { 'xi-api-key': apiKey, 'content-type': 'application/json', accept: format === 'pcm' ? 'audio/pcm' : 'audio/mpeg' },
+    body: JSON.stringify({
+      text,
+      model_id: process.env.ELEVENLABS_MODEL_ID?.trim() || 'eleven_flash_v2_5'
+    })
+  });
+};
+
+const openAiSpeech = (apiKey: string, text: string, format: 'pcm' | 'mp3') => {
   const customVoiceId = process.env.OPENAI_TTS_VOICE_ID?.trim();
-  const response = await fetch('https://api.openai.com/v1/audio/speech', {
+  return fetch('https://api.openai.com/v1/audio/speech', {
     method: 'POST',
     signal: AbortSignal.timeout(20_000),
     headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
     body: JSON.stringify({
       model: process.env.OPENAI_TTS_MODEL?.trim() || 'gpt-4o-mini-tts',
       voice: customVoiceId ? { id: customVoiceId } : (process.env.OPENAI_TTS_VOICE?.trim() || 'cedar'),
-      input: text.trim(),
+      input: text,
       instructions: 'Speak warmly, naturally, and concisely. This is an AI-generated voice for Gabriel’s digital counterpart.',
       response_format: format,
       stream_format: 'audio'
     })
   });
-  if (!response.ok || !response.body) return json({ error: 'Voice generation failed.' }, response.status === 429 ? 429 : 502);
-  return new Response(response.body, { status: 200, headers: { 'content-type': format === 'pcm' ? 'application/octet-stream' : 'audio/mpeg', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 };
