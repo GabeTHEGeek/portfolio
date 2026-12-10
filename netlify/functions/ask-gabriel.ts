@@ -1,7 +1,7 @@
 import { askDeepSeek } from './_lib/deepseek';
 import { getAnswerSources, retrieveDocumentChunks } from './_lib/documents';
 import { logStage, safeErrorCode } from './_lib/observability';
-import { applyOutputPolicy, getPolicyResponse, sanitizeVisitorQuestion } from './_lib/response-policy';
+import { NO_EVIDENCE_ANSWER, applyOutputPolicy, getPolicyResponse, normalizeSpokenQuestion, sanitizeVisitorQuestion } from './_lib/response-policy';
 
 const MIN_QUESTION_LENGTH = 3;
 const MAX_QUESTION_LENGTH = 500;
@@ -62,7 +62,7 @@ export default async (request: Request) => {
   }
   logStage(trace, 'request.accepted', { question_length: question.trim().length });
 
-  const rawQuestion = question.trim();
+  const rawQuestion = normalizeSpokenQuestion(question.trim());
   const policyResponse = getPolicyResponse(rawQuestion);
   if (policyResponse) {
     logStage(trace, 'request.completed', { policy_response: true, sources_returned: policyResponse.sources.length });
@@ -97,11 +97,8 @@ export default async (request: Request) => {
   }
 
   if (chunks.length === 0) {
-    return json({
-      error: 'No relevant documents were found.',
-      answer: "I don't have enough information about that yet.",
-      sources: []
-    }, 404);
+    // A friendly redirect, returned as a normal answer so it shows and is spoken like any other.
+    return json({ answer: NO_EVIDENCE_ANSWER, sources: [] });
   }
 
   try {

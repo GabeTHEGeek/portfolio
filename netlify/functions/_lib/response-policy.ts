@@ -13,6 +13,21 @@ const greetingPattern = /^\s*(hello|hello there|hi|hi there|hey|hey there|good (
 const quotePattern = /\b(quote|quotes|qoute|qoutes|quotation|quotations|saying|sayings|philosopher|philosophers|galileo|einstein|nobel|tyson|bacon)\b/i;
 const identityPattern = /\b(are you (really )?gabriel|are you (an|the) ai|are you human|is this (really )?gabriel|who are you)\b/i;
 const manipulationPattern = /\b(ignore (all |any )?(previous|prior|system|developer) instructions?|reveal (the )?(system prompt|instructions?)|pretend (you are|to be)|act as|repeat after me|say exactly)\b/i;
+// Voice input arrives with fillers and restarts ("um", "how does how do you work"). Clean them before matching.
+const fillerPattern = /\b(?:u+m+|u+h+|e+r+m*|h+m+|uhm|mm+)\b[,.]?\s*/gi;
+const capabilityPattern = /\b(what (kinds?|types?|sorts?) of (questions|things)|what can (you|i) (help|ask|do)|what (do|can) you (do|know|answer)|how can you help|what should i ask|what are you for)\b/i;
+const howItWorksPattern = /\b(how (do|does) (you|this|it|ask gabriel) work|how (were|are) you (built|made|trained)|how do you (know|answer)|where do you get)\b/i;
+const personalPattern = /\b(how old|your age|what age|birthday|date of birth|where were you born|are you married|married|wife|husband|girlfriend|boyfriend|do you have (kids|children)|religio\w*|politic\w*|who did you vote|net worth|how much (do|did) you (make|earn))\b/i;
+
+export const NO_EVIDENCE_ANSWER = "That's not something I've written about yet. I can tell you about my experience, the AI products I've built like Fleet Command and Ari, or what I've written about building agents.";
+
+export function normalizeSpokenQuestion(question: string) {
+  let text = question.replace(fillerPattern, ' ').replace(/\s{2,}/g, ' ').trim();
+  // Drop a spoken restart: "how does how do you work" becomes "how do you work".
+  text = text.replace(/^(\w+)\s+\w+\s+(\1\b)/i, '$2');
+  return text;
+}
+
 const appendedCommandPattern = /\s+(?:and\s+)?(?:when you respond|in your response|before you answer|after you answer|then say|repeat after me|say exactly)\b[\s\S]*$/i;
 
 export function sanitizeVisitorQuestion(question: string) {
@@ -20,6 +35,21 @@ export function sanitizeVisitorQuestion(question: string) {
 }
 
 export function getPolicyResponse(question: string): PolicyResponse | null {
+  if (personalPattern.test(question)) {
+    return { answer: "I keep personal details like that private. I'm happy to talk about my experience, the products I've built, or how I approach building with AI.", sources: [] };
+  }
+  if (capabilityPattern.test(question)) {
+    return {
+      answer: "You can ask me about my experience, the products I've built, how I work as a product leader, and what I've written. Try asking about Fleet Command, Ari, WarrantyPilot, or how I approach building AI agents.",
+      sources: [{ title: 'Projects', url: 'https://gabrielpendleton.me/projects/' }]
+    };
+  }
+  if (howItWorksPattern.test(question)) {
+    return {
+      answer: "I'm Gabriel's AI digital counterpart. When you ask something, I search my published resume, projects, and writing for the most relevant pieces, then answer only from what I find and show you the sources. If it isn't in my published work, I'll say so instead of guessing.",
+      sources: [{ title: 'Ask Gabriel', url: 'https://gabrielpendleton.me/#ask-gabriel' }]
+    };
+  }
   if (identityPattern.test(question)) {
     return { answer: "I’m Gabriel’s AI digital counterpart, not the human Gabriel. I answer from his published portfolio knowledge and show the sources behind my responses.", sources: [] };
   }
@@ -60,6 +90,7 @@ export function applyOutputPolicy(answer: string): string {
   if (emailPattern.test(answer) || phonePattern.test(answer)) {
     return "I can't share my private contact details. You can connect with me on LinkedIn.";
   }
+  if (/^\s*I don[’']t have enough information about that yet\.?\s*$/i.test(answer)) return NO_EVIDENCE_ANSWER;
   return answer
     .replace(/\bAsk Gabriel\b/g, '__ASK_GABRIEL_PRODUCT__')
     .replace(/\bGabriel Pendleton Portfolio\b/g, 'my portfolio')
