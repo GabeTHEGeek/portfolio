@@ -49,7 +49,7 @@ const ELEVENLABS_DEFAULT_VOICE_ID = '3b6fL4BlYd5ltcXSS3ew';
 // Normal pace. ElevenLabs accepts 0.7 to 1.2.
 const ELEVENLABS_DEFAULT_SPEED = 0.95;
 // A short break between sentences so answers sound spoken, not read (Gabriel, 2026-12-10: "reading too fast").
-const SENTENCE_PAUSE = '<break time="0.45s" />';
+const SENTENCE_PAUSE = '<break time="0.3s" />';
 const withSentencePauses = (text: string) => text
   .replace(/[<>]/g, '')
   .replace(/([.!?])\s+(?=["'“‘(]?[A-Z0-9])/g, `$1 ${SENTENCE_PAUSE} `);
