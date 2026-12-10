@@ -155,3 +155,12 @@ for (const [spoken, expected] of [
   assert.match((await response.json()).answer, expected, spoken);
 }
 console.log('Ask Gabriel tests passed.');
+
+// "what you're saying" must not trigger the philosopher quotes answer (2026-12-10).
+{
+  const response = await handler(new Request('https://example.test/.netlify/functions/ask-gabriel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: "Um is it multi-tenant basically is what you're saying" }) }));
+  assert.doesNotMatch((await response.json()).answer ?? '', /philosophers and thinkers/i);
+  const quotes = await handler(new Request('https://example.test/.netlify/functions/ask-gabriel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: 'Where are the quotes on your site from?' }) }));
+  assert.match((await quotes.json()).answer, /philosophers and thinkers/i);
+  console.log('Quote intent tests passed.');
+}
