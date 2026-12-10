@@ -47,7 +47,13 @@ export default async (request: Request) => {
 
 const ELEVENLABS_DEFAULT_VOICE_ID = '3b6fL4BlYd5ltcXSS3ew';
 // Normal pace. ElevenLabs accepts 0.7 to 1.2.
-const ELEVENLABS_DEFAULT_SPEED = 1.0;
+const ELEVENLABS_DEFAULT_SPEED = 0.95;
+// A short break between sentences so answers sound spoken, not read (Gabriel, 2026-12-10: "reading too fast").
+const SENTENCE_PAUSE = '<break time="0.45s" />';
+const withSentencePauses = (text: string) => text
+  .replace(/[<>]/g, '')
+  .replace(/([.!?])\s+(?=["'“‘(]?[A-Z0-9])/g, `$1 ${SENTENCE_PAUSE} `);
+
 const elevenLabsSpeed = () => {
   const configured = Number(process.env.ELEVENLABS_SPEED);
   return Number.isFinite(configured) && configured > 0 ? Math.min(1.2, Math.max(0.7, configured)) : ELEVENLABS_DEFAULT_SPEED;
@@ -62,7 +68,7 @@ const elevenLabsSpeech = (apiKey: string, text: string, format: 'pcm' | 'mp3') =
     signal: AbortSignal.timeout(20_000),
     headers: { 'xi-api-key': apiKey, 'content-type': 'application/json', accept: format === 'pcm' ? 'audio/pcm' : 'audio/mpeg' },
     body: JSON.stringify({
-      text,
+      text: withSentencePauses(text),
       model_id: process.env.ELEVENLABS_MODEL_ID?.trim() || 'eleven_multilingual_v2',
       // Gabriel's pick (sample G, 2026-12-10): balanced, sounds most like him. F (stability 0.28, style 0.55) was too erratic.
       voice_settings: { stability: 0.45, similarity_boost: 0.85, style: 0.15, use_speaker_boost: true, speed: elevenLabsSpeed() }
