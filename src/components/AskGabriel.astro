@@ -44,6 +44,7 @@ import launcherPortrait from '../assets/gabriel-pendleton-profile.png';
 
 <script>
   import { ServerTTSVoiceProvider, VOICE_DISCLOSURE, VOICE_RETURN_GREETING, collectRecognitionResults, formatTimer, getSpeechRecognition } from '../utils/voice';
+  import { AgentUnavailableError, startAgentVoice, type AgentVoiceSession } from '../utils/agent-voice';
   type Source = { title?: unknown; url?: unknown };
   type AskResponse = { answer?: unknown; sources?: unknown; error?: unknown };
 
@@ -59,6 +60,9 @@ import launcherPortrait from '../assets/gabriel-pendleton-profile.png';
   let lastRequestAt = 0;
   let requestInFlight = false;
   let voiceActive = false;
+  let agentSession: AgentVoiceSession | null = null;
+  let agentAvailable = true;
+  let agentMuted = false;
   let voiceRequest = false;
   let voiceHandsFree = true;
   let voiceSpeaking = false;
@@ -246,6 +250,8 @@ import launcherPortrait from '../assets/gabriel-pendleton-profile.png';
 
   const setVoiceState = (value: string) => { if (voiceState) voiceState.textContent = value; };
   const stopVoice = () => {
+    if (agentSession) { const session = agentSession; agentSession = null; session.end(); }
+    if (voiceHandsFreeButton) voiceHandsFreeButton.hidden = false;
     voiceActive = false;
     voiceRequest = false;
     voiceFinalText = '';
@@ -279,7 +285,47 @@ import launcherPortrait from '../assets/gabriel-pendleton-profile.png';
     finally { voiceSpeaking = false; }
     if (voiceActive && voiceHandsFree) setVoiceState('Listening');
   };
+  const startVoiceTimer = () => {
+    voiceStartedAt = Date.now();
+    if (voiceTimerLabel) voiceTimerLabel.textContent = formatTimer(0);
+    voiceTimer = window.setInterval(() => { const elapsed = Math.floor((Date.now() - voiceStartedAt) / 1000); if (voiceTimerLabel) voiceTimerLabel.textContent = formatTimer(elapsed); if (elapsed >= maxVoiceSeconds) stopVoice(); }, 1000);
+  };
+  // Live conversation with the ElevenLabs agent first. If the agent can't be
+  // reached, fall back to the browser-recognition flow below.
   const startVoice = async () => {
+    if (requestInFlight || voiceActive) return;
+    if (agentAvailable) {
+      if (voiceFallback) voiceFallback.textContent = '';
+      voiceActive = true; voiceStart!.hidden = true; voiceStop!.hidden = false;
+      if (voiceHandsFreeButton) voiceHandsFreeButton.hidden = true;
+      setVoiceState('Connecting');
+      startVoiceTimer();
+      try {
+        const session = await startAgentVoice({
+          onState: (state) => { if (agentSession) setVoiceState(state); },
+          onMessage: (kind, text) => { addMessage(kind, text); },
+          onEnd: () => { if (agentSession) { agentSession = null; stopVoice(); } }
+        });
+        if (!voiceActive) { session.end(); return; }
+        agentSession = session;
+        session.setMuted(agentMuted);
+        setVoiceState('Listening');
+        return;
+      } catch (error) {
+        const wasActive = voiceActive;
+        stopVoice();
+        if (!wasActive) return;
+        if (!(error instanceof AgentUnavailableError)) {
+          if (voiceFallback) voiceFallback.textContent = 'Microphone access is needed to talk. You can still use the text box.';
+          return;
+        }
+        agentAvailable = false;
+      }
+    }
+    if (!recognition) { if (voiceFallback) voiceFallback.textContent = 'Voice is unavailable in this browser right now. Use the text box instead.'; return; }
+    await startBrowserVoice();
+  };
+  const startBrowserVoice = async () => {
     if (!recognition || requestInFlight || voiceActive) return;
     voiceProvider.prepare();
     if (voiceFallback) voiceFallback.textContent = '';
@@ -298,7 +344,7 @@ import launcherPortrait from '../assets/gabriel-pendleton-profile.png';
     try { recognition.start(); } catch { stopVoice(); }
   };
   voiceHandsFreeButton?.addEventListener('click', () => { voiceHandsFree = !voiceHandsFree; voiceHandsFreeButton.textContent = `Hands-free: ${voiceHandsFree ? 'on' : 'off'}`; if (!voiceActive) startVoice(); });
-  voiceMuteButton?.addEventListener('click', () => { const muted = voiceMuteButton.getAttribute('aria-pressed') !== 'true'; voiceMuteButton.setAttribute('aria-pressed', String(muted)); voiceMuteButton.textContent = muted ? '🔇' : '🔊'; voiceProvider.setMuted?.(muted); });
+  voiceMuteButton?.addEventListener('click', () => { const muted = voiceMuteButton.getAttribute('aria-pressed') !== 'true'; voiceMuteButton.setAttribute('aria-pressed', String(muted)); voiceMuteButton.textContent = muted ? '🔇' : '🔊'; voiceProvider.setMuted?.(muted); agentMuted = muted; agentSession?.setMuted(muted); });
   voiceToggle?.addEventListener('click', async () => {
     const open = Boolean(voicePanel?.hidden);
     if (voicePanel) voicePanel.hidden = !open;
@@ -312,7 +358,6 @@ import launcherPortrait from '../assets/gabriel-pendleton-profile.png';
     await startVoice();
   });
   voiceStart?.addEventListener('click', startVoice); voiceStop?.addEventListener('click', stopVoice);
-  if (!recognition) { voiceToggle?.setAttribute('disabled', 'true'); if (voiceFallback) voiceFallback.textContent = 'Voice input is not supported in this browser. Use the text box instead.'; }
   if (recognition) {
     const submitVoiceQuestion = () => {
       if (!voiceActive || voiceRequest || voiceSpeaking || requestInFlight) return;
@@ -439,7 +484,8 @@ import launcherPortrait from '../assets/gabriel-pendleton-profile.png';
       voiceFinalText = ''; voiceInterimText = ''; processedFinalCount = 0;
       window.clearTimeout(voiceSendTimer);
       if (voiceLive) voiceLive.textContent = '';
-      if (voiceActive && voiceHandsFree) { setVoiceState('Listening'); resetIdle(); recognitionRestartTimer = window.setTimeout(() => { if (!voiceActive || voiceSpeaking || voiceRequest) return; try { recognition?.start(); } catch {} }, 500); }
+      if (agentSession) { /* the live agent keeps its own microphone */ }
+      else if (voiceActive && voiceHandsFree) { setVoiceState('Listening'); resetIdle(); recognitionRestartTimer = window.setTimeout(() => { if (!voiceActive || voiceSpeaking || voiceRequest) return; try { recognition?.start(); } catch {} }, 500); }
       else if (voiceActive) stopVoice();
     }
   });
