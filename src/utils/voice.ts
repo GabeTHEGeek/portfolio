@@ -61,7 +61,6 @@ export class BrowserSpeechVoiceProvider implements VoiceProvider {
 }
 
 const PCM_SAMPLE_RATE = 24_000;
-const PCM_MIN_CHUNK_BYTES = 9_600; // 200 ms of mono, 16-bit audio
 
 export const pcm16ToFloat32 = (bytes: Uint8Array) => {
   if (bytes.byteLength % 2) throw new Error('Incomplete PCM sample');
@@ -154,20 +153,21 @@ export class ServerTTSVoiceProvider implements VoiceProvider {
     };
 
     try {
+      // Collect the whole clip, then play it as one buffer. The function
+      // delivers the full answer in about two seconds, and one continuous
+      // buffer has no chunk joins to click or clip.
+      const parts: Uint8Array[] = [];
+      let total = 0;
       while (!signal.aborted) {
         const { done, value } = await reader.read();
         if (done) break;
-        const combined = new Uint8Array(pending.byteLength + value.byteLength);
-        combined.set(pending);
-        combined.set(value, pending.byteLength);
-        pending = combined;
-        const evenLength = pending.byteLength & ~1;
-        if (evenLength >= PCM_MIN_CHUNK_BYTES) {
-          schedule(pending.slice(0, evenLength));
-          pending = pending.slice(evenLength);
-        }
+        parts.push(value);
+        total += value.byteLength;
       }
       if (signal.aborted) return;
+      pending = new Uint8Array(total);
+      let offset = 0;
+      for (const part of parts) { pending.set(part, offset); offset += part.byteLength; }
       if (pending.byteLength > 1) schedule(pending.slice(0, pending.byteLength & ~1));
       if (!playedAudio) throw new Error('OpenAI returned no audio');
       streamEnded = true;
