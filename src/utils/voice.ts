@@ -81,7 +81,13 @@ export class ServerTTSVoiceProvider implements VoiceProvider {
   prepare() {
     if (typeof AudioContext === 'undefined') return;
     try {
-      this.audioContext ??= new AudioContext();
+      // Run the context at the stream's own rate. With a 48 kHz context every
+      // 200 ms chunk is resampled on its own, which leaves audible seams that
+      // clip word endings. At 24 kHz the chunks join sample for sample.
+      if (!this.audioContext) {
+        try { this.audioContext = new AudioContext({ sampleRate: PCM_SAMPLE_RATE, latencyHint: 'playback' }); }
+        catch { this.audioContext = new AudioContext(); }
+      }
       void this.audioContext.resume().catch(() => {});
     } catch { this.audioContext = null; }
   }
