@@ -84,9 +84,10 @@ try {
   provider.prepare();
   const playback = (async () => { for await (const _ of provider.synthesize('Test speech')) {} })();
   await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.equal(started, 1, 'streaming playback starts before the response ends');
+  assert.equal(started, 0, 'playback waits for the whole clip');
   streamController.close();
   await playback;
+  assert.equal(started, 1, 'the whole clip plays as one buffer');
 
   const interrupted = new ServerTTSVoiceProvider();
   interrupted.prepare();
@@ -94,7 +95,8 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 10));
   interrupted.cancel();
   await interruptedPlayback;
-  assert.ok(stopped >= 2, 'interruption stops scheduled audio');
+  assert.equal(started, 1, 'an interrupted answer never starts playing');
+  assert.ok(stopped >= 1, 'finished audio is stopped and released');
 } finally {
   globalThis.fetch = originalFetch;
   if (originalAudioContext === undefined) delete globalThis.AudioContext;
